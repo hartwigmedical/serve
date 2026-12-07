@@ -442,7 +442,7 @@ elsewhere.
 ## Version History and Download Links
 - [Upcoming]
   - Support fusion breakpoint variants (GENE 1 exon X::GENE 2 exon Y)
-- Upcoming
+- 4.0.3
     - Support for `null` cities or countries in clinical trial locations ingested from CKB
 -[4.0.1](https://github.com/hartwigmedical/serve/releases/tag/serve-v4.0.1)
     - Optional for blacklisting clinical studies and evidence

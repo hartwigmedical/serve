@@ -8,13 +8,17 @@ import java.util.List;
 import com.hartwig.serve.ckb.classification.CkbClassificationConfig;
 import com.hartwig.serve.ckb.datamodel.CkbEntry;
 import com.hartwig.serve.ckb.datamodel.clinicaltrial.ImmutableVariantRequirementDetail;
+import com.hartwig.serve.ckb.datamodel.variant.Variant;
+import com.hartwig.serve.common.classification.EventType;
 import com.hartwig.serve.datamodel.MutationType;
+import com.hartwig.serve.datamodel.fusion.ActionableFusion;
 import com.hartwig.serve.datamodel.range.RangeTestFactory;
 import com.hartwig.serve.extraction.EventExtractorOutput;
 import com.hartwig.serve.extraction.ExtractionResult;
 import com.hartwig.serve.extraction.ImmutableEventExtractorOutput;
 import com.hartwig.serve.extraction.codon.CodonAnnotation;
 import com.hartwig.serve.extraction.codon.ImmutableCodonAnnotation;
+import com.hartwig.serve.extraction.events.EventInterpretation;
 import com.hartwig.serve.refgenome.RefGenomeResourceTestFactory;
 import com.hartwig.serve.sources.ckb.blacklist.CkbBlacklistTestFactory;
 import com.hartwig.serve.sources.ckb.treatmentapproach.TreatmentApproachTestFactory;
@@ -159,5 +163,70 @@ public class CkbExtractorTest {
                         List.of(CkbTestFactory.createIndication("test", "JAX:10000006")),
                         List.of("senior", "child", "adult"))))
                 .build();
+    }
+
+    @Test
+    public void shouldNotRepeatGeneInSourceEventForFusionsWithColonSeparator() {
+        ExtractionResult result = extractFusion("EML4 exon6::ALK exon20");
+
+        // The sourceEvent on the actionable event is what ends up in serve.json.
+        assertEquals("EML4 exon 6::ALK exon 20", onlyActionableFusion(result).sourceEvent());
+
+        assertEquals(1, result.knownFusions().size());
+        assertEquals(1, result.eventInterpretations().size());
+
+        EventInterpretation interpretation = result.eventInterpretations().iterator().next();
+        assertEquals("EML4 exon 6::ALK exon 20", interpretation.sourceEvent());
+        assertEquals("EML4", interpretation.interpretedGene());
+        assertEquals("EML4 exon 6::ALK exon 20", interpretation.interpretedEvent());
+        assertEquals(EventType.FUSION_PAIR, interpretation.interpretedEventType());
+    }
+
+    @Test
+    public void shouldKeepGenePrefixInSourceEventForFusionsWithDashSeparator() {
+        // The gene is repeated here too, but that is pre-existing behaviour for the "-" notation and deliberately left alone.
+        ExtractionResult result = extractFusion("EML4-ALK");
+
+        assertEquals("EML4 EML4-ALK", onlyActionableFusion(result).sourceEvent());
+        assertEquals("EML4 EML4-ALK", result.eventInterpretations().iterator().next().sourceEvent());
+    }
+
+    @NotNull
+    private static ExtractionResult extractFusion(@NotNull String variant) {
+        Variant fusionVariant = CkbTestFactory.createVariant("EML4", variant, variant);
+
+        return ckbExtractor().extract(List.of(createCkbEntry(List.of(fusionVariant),
+                "sensitive",
+                "Actionable",
+                "any treatment",
+                "any indication",
+                "A",
+                "Guideline",
+                "DOID:162")));
+    }
+
+    @NotNull
+    private static CkbEntry createCkbEntry(@NotNull List<Variant> variants, @NotNull String responseType,
+            @NotNull String evidenceType, @NotNull String therapyName, @NotNull String indicationName,
+            @NotNull String level, @NotNull String approvalStatus, @NotNull String termId) {
+        return CkbTestFactory.builder()
+                .variants(variants)
+                .addEvidences(CkbTestFactory.createEvidence(responseType, evidenceType, therapyName, indicationName, level, approvalStatus,
+                        termId))
+                .build();
+    }
+
+    @NotNull
+    private static ActionableFusion onlyActionableFusion(@NotNull ExtractionResult result) {
+        assertEquals(1, result.actionableFusions().size());
+        return result.actionableFusions().iterator().next();
+    }
+
+    @NotNull
+    private static CkbExtractor ckbExtractor() {
+        return CkbExtractorFactory.createEvidenceExtractor(CkbClassificationConfig.build(),
+                RefGenomeResourceTestFactory.buildTestResource37(),
+                TreatmentApproachTestFactory.createEmptyCurator(),
+                CkbBlacklistTestFactory.createEmptyEvidenceBlacklist());
     }
 }

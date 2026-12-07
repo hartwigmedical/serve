@@ -21,6 +21,9 @@
 | db_pass  | Required: The password needed for the DB user to authenticate on the URL. |
 
 ## Version History and Download Links
+- [Upcoming]
+  - Add 'synonyms'
+  - Read fusion breakpoint variants (GENE 1 exon X::GENE 2 exon Y)
 -Upcoming
   - Support for `null` cities or countries in clinical trial locations ingested from CKB
 - [4.0.1](https://github.com/hartwigmedical/serve/releases/tag/ckb-importer-v4.0.1)

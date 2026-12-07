@@ -151,6 +151,12 @@ public final class CkbTestFactory {
     @NotNull
     private static Evidence createEvidence(@NotNull String responseType, @NotNull String evidenceType, @NotNull String therapyName,
             @NotNull String indicationName, @NotNull String level, @NotNull String termId) {
+        return createEvidence(responseType, evidenceType, therapyName, indicationName, level, "", termId);
+    }
+
+    @NotNull
+    public static Evidence createEvidence(@NotNull String responseType, @NotNull String evidenceType, @NotNull String therapyName,
+            @NotNull String indicationName, @NotNull String level, @NotNull String approvalStatus, @NotNull String termId) {
         return ImmutableEvidence.builder()
                 .id(0)
                 .therapy(createTherapy(therapyName))
@@ -158,7 +164,7 @@ public final class CkbTestFactory {
                 .responseType(responseType)
                 .evidenceType(evidenceType)
                 .efficacyEvidence("")
-                .approvalStatus("")
+                .approvalStatus(approvalStatus)
                 .ampCapAscoEvidenceLevel(level)
                 .ampCapAscoInferredTier("")
                 .references(Lists.newArrayList())
@@ -205,7 +211,7 @@ public final class CkbTestFactory {
     }
 
     @NotNull
-    private static Variant createVariant(@NotNull String geneSymbol, @NotNull String variant, @NotNull String fullName) {
+    public static Variant createVariant(@NotNull String geneSymbol, @NotNull String variant, @NotNull String fullName) {
         return ImmutableVariant.builder()
                 .id(0)
                 .createDate(TEST_DATE)

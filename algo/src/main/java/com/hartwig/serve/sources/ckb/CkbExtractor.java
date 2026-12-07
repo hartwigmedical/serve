@@ -18,6 +18,7 @@ import com.hartwig.serve.ckb.classification.CkbProteinAnnotationExtractor;
 import com.hartwig.serve.ckb.datamodel.CkbEntry;
 import com.hartwig.serve.ckb.datamodel.variant.Variant;
 import com.hartwig.serve.common.classification.EventType;
+import com.hartwig.serve.common.classification.ExonicFusionPair;
 import com.hartwig.serve.datamodel.Knowledgebase;
 import com.hartwig.serve.datamodel.common.GeneRole;
 import com.hartwig.serve.datamodel.common.ProteinEffect;
@@ -95,6 +96,21 @@ public class CkbExtractor {
         return ExtractionFunctions.merge(extractions);
     }
 
+    @NotNull
+    public static String sourceEvent(@NotNull String gene, @NotNull String event) {
+        if (gene.equals(CkbConstants.NO_GENE) || namesItsOwnGenes(event)) {
+            return event;
+        }
+
+        return gene + " " + event;
+    }
+
+    // Fusion events written with the "::" separator, eg. "RUFY2 exon9::RET exon12", already name both fusion partners.
+    // Prefixing the CKB gene symbol would only repeat one of them.
+    private static boolean namesItsOwnGenes(@NotNull String event) {
+        return event.contains(ExonicFusionPair.FUSION_PARTNER_SEPARATOR);
+    }
+
     @Nullable
     private ExtractionResult getExtractionResult(@NotNull CkbEntry entry) {
         if (entry.variants().isEmpty()) {
@@ -110,7 +126,7 @@ public class CkbExtractor {
             return null;
         } else {
             EventExtractorOutput extractionOutput = curateCodons(eventExtractor.extract(gene, null, entry.type(), event));
-            String sourceEvent = gene.equals(CkbConstants.NO_GENE) ? event : gene + " " + event;
+            String sourceEvent = sourceEvent(gene, event);
 
             Set<ActionableEntry> actionableEntries = actionableEntryFactory.create(entry, sourceEvent, gene);
 
@@ -132,7 +148,9 @@ public class CkbExtractor {
                         .knownCodons(convertToKnownCodons(actionableEntries.isEmpty() ? Collections.emptyList() : extractionOutput.codons(),
                                 variant))
                         .knownExons(convertToKnownExons(extractionOutput.exons(), variant))
-                        .knownGenes(extractionOutput.fusionPair() == null ? convertToKnownGenes(gene, variant) : Collections.emptySet())
+                        .knownGenes(actionableEntries.isEmpty() || extractionOutput.fusionPair() != null
+                                ? Collections.emptySet()
+                                : convertToKnownGenes(gene, variant))
                         .knownCopyNumbers(convertToKnownCopyNumbers(extractionOutput.copyNumber(), variant))
                         .knownFusions(convertToKnownFusions(extractionOutput.fusionPair(), variant));
             }

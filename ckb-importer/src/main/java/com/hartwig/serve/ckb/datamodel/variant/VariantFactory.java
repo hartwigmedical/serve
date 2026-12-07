@@ -46,6 +46,7 @@ public final class VariantFactory {
                     .updateDate(variant.updateDate())
                     .fullName(variant.fullName())
                     .variant(variant.variant())
+                    .synonyms(variant.synonyms())
                     .impact(variant.impact())
                     .proteinEffect(variant.proteinEffect())
                     .type(variant.type())
